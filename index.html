@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>Key AntiVirus</title>
+
+<style>
+:root {
+  --bg:#080d18;
+  --panel:#101a2b;
+  --panel2:#142239;
+  --cyan:#00e5ff;
+  --green:#00ff9d;
+  --red:#ff4568;
+  --text:#e9f7ff;
+  --muted:#8498b3;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  background:radial-gradient(circle at top,#142844,var(--bg) 65%);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+button,select {font:inherit}
+button {cursor:pointer}
+#loading {
+ position:fixed;inset:0;background:#070c16;z-index:20;
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;transition:opacity .6s;
+}
+.logo {
+ font-size:35px;font-weight:900;letter-spacing:3px;
+ color:var(--cyan);text-shadow:0 0 20px var(--cyan);
+}
+.logo span {color:white}
+.loader {
+ width:190px;height:5px;background:#1d2a3d;
+ margin-top:30px;border-radius:20px;overflow:hidden;
+}
+.loader div {
+ height:100%;width:0;background:var(--cyan);
+ box-shadow:0 0 15px var(--cyan);
+ animation:load 2.2s forwards;
+}
+@keyframes load {to{width:100%}}
+#app {display:none;max-width:1200px;margin:auto;padding:22px}
+header {
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;flex-wrap:wrap;margin-bottom:35px;
+}
+.brand {font-size:23px;font-weight:900;color:var(--cyan)}
+.brand small {display:block;font-size:9px;letter-spacing:4px;color:var(--muted)}
+select {
+ background:var(--panel);color:white;border:1px solid #29415e;
+ padding:10px;border-radius:9px;
+}
+h1 {font-size:clamp(25px,5vw,38px);margin-bottom:10px}
+.subtitle {color:var(--muted);line-height:1.6}
+.section {margin:30px 0}
+.devices {
+ display:grid;grid-template-columns:repeat(4,1fr);gap:15px;
+}
+.device {
+ background:linear-gradient(145deg,#172943,#0d1728);
+ border:1px solid #263d5a;border-radius:16px;
+ padding:23px 12px;text-align:center;color:white;
+ transition:.25s;
+}
+.device:hover {
+ transform:translateY(-5px);border-color:var(--cyan);
+ box-shadow:0 0 22px #00e5ff25;
+}
+.device .emoji {font-size:38px;margin-bottom:12px}
+.device strong {display:block;font-size:14px}
+.device p {font-size:11px;color:var(--muted);margin-top:7px}
+.panel {
+ background:linear-gradient(145deg,#111f34,#0c1525);
+ border:1px solid #263d5a;border-radius:18px;
+ padding:22px;margin-bottom:18px;
+}
+.panel h2 {font-size:19px;margin-bottom:18px}
+.back {
+ border:1px solid #31516d;background:transparent;
+ color:var(--cyan);padding:9px 15px;border-radius:9px;
+ margin-bottom:20px;
+}
+.stats {
+ display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+.stat {
+ background:#17263c;border-radius:12px;padding:18px 10px;
+ text-align:center;
+}
+.stat b {font-size:25px;color:var(--cyan);display:block}
+.stat span {font-size:12px;color:var(--muted)}
+.status {color:var(--green);font-size:13px;margin-top:15px}
+.scan-list {
+ display:grid;grid-template-columns:repeat(3,1fr);gap:13px;
+}
+.scan {
+ background:#17263c;border:1px solid #2b405c;
+ border-radius:13px;padding:17px;
+}
+.scan h3 {font-size:15px;margin-bottom:9px}
+.scan p {font-size:12px;color:var(--muted);line-height:1.5}
+.scan button,.primary {
+ width:100%;border:0;border-radius:9px;padding:12px;
+ margin-top:14px;background:var(--cyan);color:#06121d;
+ font-weight:bold;
+}
+.scan button:hover,.primary:hover {filter:brightness(1.15)}
+.scan button:disabled {opacity:.4;cursor:not-allowed}
+#scanScreen {display:none;text-align:center}
+.circle {
+ width:190px;height:190px;border-radius:50%;
+ margin:25px auto;display:grid;place-items:center;
+ background:conic-gradient(var(--cyan) 0deg,#1a2a40 0deg);
+ position:relative;
+}
+.circle:before {
+ content:"";position:absolute;inset:11px;border-radius:50%;
+ background:#101b2c;
+}
+.circle strong {z-index:1;font-size:35px;color:var(--cyan)}
+#scanMessage {color:var(--muted);margin:12px}
+#scanTime {font-size:12px;color:var(--muted)}
+.alert {
+ display:none;margin-top:20px;padding:17px;
+ background:#351b29;border:1px solid #ff4568;
+ border-radius:12px;text-align:left;
+}
+.alert h3 {color:#ff718b;margin-bottom:8px}
+#files {display:none}
+.file-label {
+ display:block;margin-top:13px;padding:12px;
+ border:1px dashed var(--cyan);border-radius:10px;
+ color:var(--cyan);cursor:pointer;
+}
+footer {text-align:center;color:#657991;font-size:11px;padding:30px}
+.hidden {display:none!important}
+@media(max-width:700px) {
+ #app{padding:16px}
+ .devices{grid-template-columns:repeat(2,1fr)}
+ .scan-list{grid-template-columns:1fr}
+ .stats{grid-template-columns:1fr 1fr}
+ header{margin-bottom:25px}
+ .panel{padding:17px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+ <div class="logo">KEY <span>ANTIVIRUS</span></div>
+ <p style="color:#8297ae;margin-top:12px;font-size:11px;letter-spacing:3px">
+ PROTECTION SYSTEM
+ </p>
+ <div class="loader"><div></div></div>
+ <p style="margin-top:15px;color:#647b98;font-size:12px">Inicializando sistema...</p>
+</div>
+
+<div id="app">
+
+<header>
+ <div class="brand">KEY ANTIVIRUS
+  <small>ADVANCED SECURITY SYSTEM</small>
+ </div>
+ <select id="language" aria-label="Idioma">
+  <option value="pt">🇧🇷 Português</option>
+  <option value="en">🇺🇸 English</option>
+  <option value="es">🇪🇸 Español</option>
+  <option value="fr">🇫🇷 Français</option>
+  <option value="de">🇩🇪 Deutsch</option>
+ </select>
+</header>
+
+<main id="home">
+ <h1 data-i="welcome">Proteção inteligente.</h1>
+ <p class="subtitle" data-i="choose">
+ Escolha o dispositivo que deseja verificar.
+ </p>
+
+ <div class="section">
+  <div class="devices">
+   <button class="device" onclick="openDevice('phone')">
+    <div class="emoji">📱</div>
+    <strong data-i="phone">Celular</strong>
+    <p>Mobile security</p>
+   </button>
+   <button class="device" onclick="openDevice('pc')">
+    <div class="emoji">🖥️</div>
+    <strong data-i="pc">PC / Computador</strong>
+    <p>Computer security</p>
+   </button>
+   <button class="device" onclick="openDevice('laptop')">
+    <div class="emoji">💻</div>
+    <strong data-i="laptop">Notebook</strong>
+    <p>Laptop security</p>
+   </button>
+   <button class="device" onclick="openDevice('usb')">
+    <div class="emoji">🔌</div>
+    <strong data-i="usb">Pendrive</strong>
+    <p>USB security</p>
+   </button>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2 data-i="security">🛡️ Central de Segurança</h2>
+  <p class="subtitle" data-i="safe">
+   O Key AntiVirus está pronto para iniciar uma verificação demonstrativa.
+  </p>
+  <p class="status">● SYSTEM ONLINE</p>
+ </div>
+</main>
+
+<main id="dashboard" class="hidden">
+ <button class="back" onclick="goHome()" data-i="back">← Voltar</button>
+ <h1 id="deviceTitle">📱 Celular</h1>
+ <p class="subtitle" data-i="deviceInfo">Informações do dispositivo</p>
+
+ <div class="panel section">
+  <h2 data-i="information">Informações do dispositivo</h2>
+  <div class="stats">
+   <div class="stat">
+    <b id="appCount">--</b>
+    <span data-i="apps">Aplicativos</span>
+   </div>
+   <div class="stat">
+    <b id="fileCount">--</b>
+    <span data-i="files">Arquivos selecionados</span>
+   </div>
+   <div class="stat">
+    <b id="battery">--</b>
+    <span data-i="batteryLabel">Bateria</span>
+   </div>
+  </div>
+  <p class="status" id="deviceStatus">● Dispositivo conectado</p>
+ </div>
+
+ <div class="panel">
+  <h2 data-i="chooseScan">🔍 Escolha uma verificação</h2>
+  <div class="scan-list">
+   <div class="scan">
+    <h3 data-i="quick">⚡ Verificação Rápida</h3>
+    <p data-i="quickDesc">Análise leve de arquivos suspeitos.</p>
+    <p>⏱️ 5 minutos (estimativa)</p>
+    <button onclick="startScan('quick')" data-i="start">Iniciar</button>
+   </div>
+   <div class="scan">
+    <h3 data-i="optimized">🚀 Verificação Otimizada</h3>
+    <p data-i="optimizedDesc">Análise ampliada e limpeza assistida.</p>
+    <p>⏱️ 30 minutos (estimativa)</p>
+    <button onclick="startScan('optimized')" data-i="start">Iniciar</button>
+   </div>
+   <div class="scan">
+    <h3 data-i="ultra">💎 Verificação Ultra</h3>
+    <p data-i="ultraDesc">Análise demonstrativa completa dos arquivos selecionados.</p>
+    <p>⏱️ 50 minutos (estimativa)</p>
+    <button onclick="startScan('ultra')" data-i="start">Iniciar</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2 data-i="customFiles">📁 Analisar meus arquivos</h2>
+  <p class="subtitle" data-i="selectFiles">
+   Selecione arquivos para uma análise local demonstrativa.
+  </p>
+  <label class="file-label">
+   + <span data-i="selectButton">Selecionar arquivos</span>
+   <input id="files" type="file" multiple>
+  </label>
+  <p class="status" id="selectedInfo"></p>
+ </div>
+</main>
+
+<main id="scanScreen">
+ <button class="back" onclick="cancelScan()" data-i="cancel">← Cancelar</button>
+ <h1 data-i="scanning">Verificando dispositivo</h1>
+ <p class="subtitle" id="scanType">Verificação Rápida</p>
+
+ <div class="circle" id="circle">
+  <strong id="percentage">0%</strong>
+ </div>
+
+ <p id="scanMessage">Analisando arquivos...</p>
+ <p id="scanTime">Preparando análise</p>
+
+ <div class="alert" id="alert">
+  <h3 id="alertTitle">⚠️ Arquivos suspeitos encontrados!</h3>
+  <p id="alertText"></p>
+  <div id="threatList"></div>
+  <button class="primary" onclick="cleanThreats()" data-i="clean">
+   Limpar arquivos suspeitos
+  </button>
+ </div>
+
+ <div class="panel" id="cleanResult" style="display:none">
+  <h2 data-i="completed">Verificação concluída</h2>
+  <p class="status" data-i="cleaned">Limpeza demonstrativa concluída.</p>
+  <button class="primary" onclick="goHome()" data-i="finish">Finalizar</button>
+ </div>
+</main>
+
+<footer>
+ KEY ANTIVIRUS © 2026 — SECURITY INTERFACE
+ <p style="margin-top:7px">Versão 1.0.0 | Retro Tech Edition</p>
+</footer>
+</div>
+
+<script>
+const translations = {
+ pt:{
+ welcome:"Proteção inteligente.",choose:"Escolha o dispositivo que deseja verificar.",
+ phone:"Celular",pc:"PC / Computador",laptop:"Notebook",usb:"Pendrive",
+ security:"🛡️ Central de Segurança",safe:"O Key AntiVirus está pronto para iniciar uma verificação demonstrativa.",
+ back:"← Voltar",deviceInfo:"Informações do dispositivo",
+ information:"Informações do dispositivo",apps:"Aplicativos",
+ files:"Arquivos selecionados",batteryLabel:"Bateria",
+ chooseScan:"🔍 Escolha uma verificação",quick:"⚡ Verificação Rápida",
+ quickDesc:"Análise leve de arquivos suspeitos.",
+ optimized:"🚀 Verificação Otimizada",
+ optimizedDesc:"Análise ampliada e limpeza assistida.",
+ ultra:"💎 Verificação Ultra",
+ ultraDesc:"Análise demonstrativa completa dos arquivos selecionados.",
+ start:"Iniciar",customFiles:"📁 Analisar meus arquivos",
+ selectFiles:"Selecione arquivos para uma análise local demonstrativa.",
+ selectButton:"Selecionar arquivos",cancel:"← Cancelar",
+ scanning:"Verificando dispositivo",clean:"Limpar arquivos suspeitos",
+ completed:"Verificação concluída",cleaned:"Limpeza demonstrativa concluída.",
+ finish:"Finalizar",quickName:"Verificação Rápida",
+ optimizedName:"Verificação Otimizada",ultraName:"Verificação Ultra",
+ analyzing:"Analisando arquivos...",found:"arquivo(s) suspeito(s) encontrado(s).",
+ none:"Nenhum arquivo suspeito identificado na análise demonstrativa.",
+ cleaning:"Limpando resultados da demonstração...",
+ cleanDone:"Resultados suspeitos removidos da lista demonstrativa.",
+ selected:"arquivo(s) selecionado(s)."
+ },
+ en:{
+ welcome:"Intelligent protection.",choose:"Choose the device you want to scan.",
+ phone:"Phone",pc:"PC / Computer",laptop:"Laptop",usb:"USB Drive",
+ security:"🛡️ Security Center",safe:"Key AntiVirus is ready for a demonstration scan.",
+ back:"← Back",deviceInfo:"Device information",
+ information:"Device information",apps:"Applications",
+ files:"Selected files",batteryLabel:"Battery",
+ chooseScan:"🔍 Choose a scan",quick:"⚡ Quick Scan",
+ quickDesc:"Light scan of suspicious files.",
+ optimized:"🚀 Optimized Scan",optimizedDesc:"Extended analysis and assisted cleanup.",
+ ultra:"💎 Ultra Scan",ultraDesc:"Demonstration scan of selected files.",
+ start:"Start",customFiles:"📁 Scan my files",
+ selectFiles:"Select files for a local demonstration scan.",
+ selectButton:"Select files",cancel:"← Cancel",
+ scanning:"Scanning device",clean:"Clean suspicious files",
+ completed:"Scan completed",cleaned:"Demonstration cleanup completed.",
+ finish:"Finish",quickName:"Quick Scan",optimizedName:"Optimized Scan",
+ ultraName:"Ultra Scan",analyzing:"Analyzing files...",
+ found:"suspicious file(s) found.",none:"No suspicious files identified in this demonstration.",
+ cleaning:"Cleaning demonstration results...",
+ cleanDone:"Suspicious results removed from the demonstration list.",
+ selected:"file(s) selected."
+ },
+ es:{
+ welcome:"Protección inteligente.",choose:"Elige el dispositivo que deseas analizar.",
+ phone:"Móvil",pc:"PC / Computadora",laptop:"Portátil",usb:"Memoria USB",
+ security:"🛡️ Centro de Seguridad",safe:"Key AntiVirus está listo para un análisis de demostración.",
+ back:"← Volver",deviceInfo:"Información del dispositivo",
+ information:"Información del dispositivo",apps:"Aplicaciones",
+ files:"Archivos seleccionados",batteryLabel:"Batería",
+ chooseScan:"🔍 Elige un análisis",quick:"⚡ Análisis Rápido",
+ quickDesc:"Análisis ligero de archivos sospechosos.",
+ optimized:"🚀 Análisis Optimizado",optimizedDesc:"Análisis ampliado y limpieza asistida.",
+ ultra:"💎 Análisis Ultra",ultraDesc:"Análisis demostrativo de archivos seleccionados.",
+ start:"Iniciar",customFiles:"📁 Analizar mis archivos",
+ selectFiles:"Selecciona archivos para un análisis local demostrativo.",
+ selectButton:"Seleccionar archivos",cancel:"← Cancelar",
+ scanning:"Analizando dispositivo",clean:"Limpiar archivos sospechosos",
+ completed:"Análisis completado",cleaned:"Limpieza demostrativa completada.",
+ finish:"Finalizar",quickName:"Análisis Rápido",
+ optimizedName:"Análisis Optimizado",ultraName:"Análisis Ultra",
+ analyzing:"Analizando archivos...",found:"archivo(s) sospechoso(s) encontrado(s).",
+ none:"No se identificaron archivos sospechosos en esta demostración.",
+ cleaning:"Limpiando resultados de demostración...",
+ cleanDone:"Resultados sospechosos eliminados de la lista de demostración.",
+ selected:"archivo(s) seleccionado(s)."
+ },
+ fr:{
+ welcome:"Protection intelligente.",choose:"Choisissez l'appareil à analyser.",
+ phone:"Téléphone",pc:"PC / Ordinateur",laptop:"Ordinateur portable",usb:"Clé USB",
+ security:"🛡️ Centre de sécurité",safe:"Key AntiVirus est prêt pour une analyse de démonstration.",
+ back:"← Retour",deviceInfo:"Informations sur l'appareil",
+ information:"Informations sur l'appareil",apps:"Applications",
+ files:"Fichiers sélectionnés",batteryLabel:"Batterie",
+ chooseScan:"🔍 Choisir une analyse",quick:"⚡ Analyse rapide",
+ quickDesc:"Analyse légère des fichiers suspects.",
+ optimized:"🚀 Analyse optimisée",optimizedDesc:"Analyse étendue et nettoyage assisté.",
+ ultra:"💎 Analyse Ultra",ultraDesc:"Analyse de démonstration des fichiers sélectionnés.",
+ start:"Démarrer",customFiles:"📁 Analyser mes fichiers",
+ selectFiles:"Sélectionnez des fichiers pour une analyse locale de démonstration.",
+ selectButton:"Sélectionner les fichiers",cancel:"← Annuler",
+ scanning:"Analyse de l'appareil",clean:"Nettoyer les fichiers suspects",
+ completed:"Analyse terminée",cleaned:"Nettoyage de démonstration terminé.",
+ finish:"Terminer",quickName:"Analyse rapide",optimizedName:"Analyse optimisée",
+ ultraName:"Analyse Ultra",analyzing:"Analyse des fichiers...",
+ found:"fichier(s) suspect(s) trouvé(s).",
+ none:"Aucun fichier suspect identifié dans cette démonstration.",
+ cleaning:"Nettoyage des résultats de démonstration...",
+ cleanDone:"Résultats suspects supprimés de la liste de démonstration.",
+ selected:"fichier(s) sélectionné(s)."
+ },
+ de:{
+ welcome:"Intelligenter Schutz.",choose:"Wähle das zu überprüfende Gerät.",
+ phone:"Handy",pc:"PC / Computer",laptop:"Laptop",usb:"USB-Stick",
+ security:"🛡️ Sicherheitscenter",safe:"Key AntiVirus ist für einen Demonstrationsscan bereit.",
+ back:"← Zurück",deviceInfo:"Geräteinformationen",
+ information:"Geräteinformationen",apps:"Anwendungen",
+ files:"Ausgewählte Dateien",batteryLabel:"Akku",
+ chooseScan:"🔍 Scan auswählen",quick:"⚡ Schnellscan",
+ quickDesc:"Leichte Analyse verdächtiger Dateien.",
+ optimized:"🚀 Optimierter Scan",optimizedDesc:"Erweiterte Analyse und unterstützte Bereinigung.",
+ ultra:"💎 Ultra-Scan",ultraDesc:"Demonstrationsanalyse ausgewählter Dateien.",
+ start:"Starten",customFiles:"📁 Meine Dateien prüfen",
+ selectFiles:"Dateien für einen lokalen Demonstrationsscan auswählen.",
+ selectButton:"Dateien auswählen",cancel:"← Abbrechen",
+ scanning:"Gerät wird überprüft",clean:"Verdächtige Dateien bereinigen",
+ completed:"Scan abgeschlossen",cleaned:"Demonstrationsbereinigung abgeschlossen.",
+ finish:"Fertig",quickName:"Schnellscan",optimizedName:"Optimierter Scan",
+ ultraName:"Ultra-Scan",analyzing:"Dateien werden analysiert...",
+ found:"verdächtige Datei(en) gefunden.",
+ none:"In dieser Demonstration wurden keine verdächtigen Dateien erkannt.",
+ cleaning:"Demonstrationsergebnisse werden bereinigt...",
+ cleanDone:"Verdächtige Ergebnisse aus der Demonstrationsliste entfernt.",
+ selected:"Datei(en) ausgewählt."
+ }
+};
+
+let lang="pt";
+let selectedDevice="phone";
+let selectedFiles=[];
+let threats=[];
+let timer=null;
+let progress=0;
+
+function t(key){return translations[lang][key] || translations.pt[key] || key;}
+
+function translate(){
+ document.querySelectorAll("[data-i]").forEach(el=>{
+  el.textContent=t(el.dataset.i);
+ });
+ document.documentElement.lang=lang;
+}
+
+document.getElementById("language").addEventListener("change",e=>{
+ lang=e.target.value;
+ translate();
+});
+
+const deviceNames={
+ phone:"📱 Celular",pc:"🖥️ PC / Computador",
+ laptop:"💻 Notebook",usb:"🔌 Pendrive"
+};
+
+window.addEventListener("load",()=>{
+ const browserLang=(navigator.language || "pt").slice(0,2);
+ if(translations[browserLang]){
+  lang=browserLang;
+  document.getElementById("language").value=lang;
+  translate();
+ }
+ setTimeout(()=>{
+  document.getElementById("loading").style.opacity="0";
+  setTimeout(()=>{
+   document.getElementById("loading").style.display="none";
+   document.getElementById("app").style.display="block";
+  },600);
+ },2300);
+});
+
+async function getBattery(){
+ const el=document.getElementById("battery");
+ if(navigator.getBattery){
+  try{
+   const battery=await navigator.getBattery();
+   el.textContent=Math.round(battery.level*100)+"%";
+   return;
+  }catch(e){}
+ }
+ el.textContent="N/D";
+}
+
+function openDevice(device){
+ selectedDevice=device;
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("scanScreen").style.display="none";
+ document.getElementById("deviceTitle").textContent=deviceNames[device];
+ document.getElementById("appCount").textContent=
+  device==="usb"?"N/D":"N/D";
+ document.getElementById("fileCount").textContent=selectedFiles.length;
+ document.getElementById("deviceStatus").textContent=
+  "● "+(device==="usb"?"Aguardando arquivos selecionados":"Dispositivo selecionado");
+ getBattery();
+}
+
+function goHome(){
+ stopScan();
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("scanScreen").style.display="none";
+ document.getElementById("home").classList.remove("hidden");
+ document.getElementById("cleanResult").style.display="none";
+ document.getElementById("alert").style.display="none";
+}
+
+document.getElementById("files").addEventListener("change",e=>{
+ selectedFiles=Array.from(e.target.files || []);
+ document.getElementById("fileCount").textContent=selectedFiles.length;
+ document.getElementById("selectedInfo").textContent=
+  selectedFiles.length+" "+t("selected");
+});
+
+function stopScan(){
+ if(timer){clearInterval(timer);timer=null;}
+}
+
+function cancelScan(){
+ stopScan();
+ document.getElementById("scanScreen").style.display="none";
+ document.getElementById("dashboard").classList.remove("hidden");
+}
+
+function startScan(type){
+ stopScan();
+ progress=0;
+ threats=[];
+
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("scanScreen").style.display="block";
+ document.getElementById("alert").style.display="none";
+ document.getElementById("cleanResult").style.display="none";
+
+ const names={
+  quick:"quickName",optimized:"optimizedName",ultra:"ultraName"
+ };
+ document.getElementById("scanType").textContent=t(names[type]);
+ document.getElementById("scanMessage").textContent=t("analyzing");
+ document.getElementById("percentage").textContent="0%";
+
+ const nominal={quick:"5 minutos",optimized:"30 minutos",ultra:"50 minutos"};
+ document.getElementById("scanTime").textContent=
+  "Tempo estimado: "+nominal[type]+" | Demonstração acelerada";
+
+ // Demonstração visual: não representa uma varredura real do sistema.
+ const duration={quick:20,optimized:35,ultra:50}[type];
+ const step=100/duration;
+
+ timer=setInterval(()=>{
+  progress=Math.min(100,progress+step);
+  document.getElementById("percentage").textContent=Math.floor(progress)+"%";
+  document.getElementById("circle").style.background=
+   `conic-gradient(var(--cyan) ${progress*3.6}deg,#1a2a40 0deg)`;
+
+  if(progress>=100){
+   stopScan();
+   finishScan();
+  }
+ },1000);
+}
+
+function finishScan(){
+ // A análise só usa os nomes dos arquivos que o usuário selecionou.
+ const suspiciousPatterns=[
+  /\.scr$/i,/\.bat$/i,/\.cmd$/i,/\.vbs$/i,
+  /trojan/i,/malware/i,/virus/i,/suspicious/i
+ ];
+
+ threats=selectedFiles.filter(file=>
+  suspiciousPatterns.some(pattern=>pattern.test(file.name))
+ );
+
+ if(threats.length){
+  document.getElementById("alertTitle").textContent="⚠️ "+threats.length+" "+t("found");
+  document.getElementById("alertText").textContent=
+   "Esta é uma identificação baseada apenas no nome do arquivo, não uma confirmação de malware.";
+  document.getElementById("threatList").innerHTML="";
+  threats.forEach(file=>{
+   const item=document.createElement("p");
+   item.style.cssText="margin-top:8px;color:#ffd5dd;font-size:13px";
+   item.textContent="• "+file.name;
+   document.getElementById("threatList").appendChild(item);
+  });
+  document.getElementById("alert").style.display="block";
+ }else{
+  document.getElementById("alertTitle").textContent="✓";
+  document.getElementById("alertText").textContent=t("none");
+  document.getElementById("threatList").innerHTML="";
+  document.querySelector("#alert button").style.display="none";
+  document.getElementById("alert").style.display="block";
+ }
+
+ document.getElementById("scanMessage").textContent=t("completed");
+ document.getElementById("cleanResult").style.display="block";
+}
+
+function cleanThreats(){
+ // Remove os resultados da lista demonstrativa.
+ // Não apaga arquivos reais do computador.
+ const names=new Set(threats);
+ selectedFiles=selectedFiles.filter(file=>!names.has(file));
+ threats=[];
+ document.getElementById("fileCount").textContent=selectedFiles.length;
+ document.getElementById("alert").style.display="none";
+ document.getElementById("cleanResult").style.display="block";
+ document.querySelector("#cleanResult .status").textContent=t("cleanDone");
+}
+</script>
+</body>
+</html>
